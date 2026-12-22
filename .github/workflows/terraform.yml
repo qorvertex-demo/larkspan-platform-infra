@@ -1,0 +1,41 @@
+# Plan on a pull request, apply on main. The job assumes larkspan-terraform
+# (bootstrap/) through GitHub's OIDC provider: no long-lived AWS keys.
+name: terraform
+
+on:
+  pull_request:
+    paths: ["envs/**", "modules/**"]
+  push:
+    branches: [main]
+    paths: ["envs/**", "modules/**"]
+
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: write
+
+jobs:
+  production:
+    runs-on: ubuntu-24.04
+    environment: production
+    concurrency: terraform-production
+    defaults:
+      run:
+        working-directory: envs/production
+    env:
+      TF_VAR_atlas_project_id: ${{ vars.ATLAS_PROJECT_ID }}
+      MONGODB_ATLAS_PUBLIC_KEY: ${{ secrets.ATLAS_PUBLIC_KEY }}
+      MONGODB_ATLAS_PRIVATE_KEY: ${{ secrets.ATLAS_PRIVATE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::111111111111:role/larkspan-terraform
+          aws-region: us-west-2
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+      - run: terraform init -input=false
+      - run: terraform plan -input=false -out=tfplan
+      - if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: terraform apply -input=false tfplan

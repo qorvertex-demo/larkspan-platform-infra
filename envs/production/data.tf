@@ -10,13 +10,13 @@ module "commerce_db" {
   identifier             = "larkspan-commerce"
   database_name          = "larkspan"
   instance_class         = "db.r6g.xlarge"
-  subnet_ids             = module.vpc.database_subnets
-  vpc_security_group_ids = [aws_security_group.data.id]
+  subnet_ids             = data.terraform_remote_state.network.outputs.database_subnets
+  vpc_security_group_ids = [data.terraform_remote_state.network.outputs.data_security_group_id]
 }
 
 resource "aws_elasticache_subnet_group" "cache" {
   name       = "larkspan-cache"
-  subnet_ids = module.vpc.private_subnets
+  subnet_ids = data.terraform_remote_state.network.outputs.private_subnets
 }
 
 # catalog-service's cache. Losing it costs a cold cache, nothing more.
@@ -29,7 +29,7 @@ resource "aws_elasticache_replication_group" "catalog_cache" {
   num_cache_clusters   = 2
   port                 = 6379
   subnet_group_name    = aws_elasticache_subnet_group.cache.name
-  security_group_ids   = [aws_security_group.data.id]
+  security_group_ids   = [data.terraform_remote_state.network.outputs.data_security_group_id]
 }
 
 # review-service's store.

@@ -17,8 +17,13 @@ terraform {
   }
 }
 
+# Applied in the production account the landing zone creates (its pipeline's
+# role is in the management account, where nothing of this belongs).
 provider "aws" {
   region = "us-west-2"
+  assume_role {
+    role_arn = "arn:aws:iam::${data.terraform_remote_state.landing_zone.outputs.production_account_id}:role/OrganizationAccountAccessRole"
+  }
 }
 
 provider "mongodbatlas" {}
